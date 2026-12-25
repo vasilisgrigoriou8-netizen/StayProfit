@@ -52,7 +52,7 @@ export default function Account({ path }: { path: string }) {
             setReady(true)
             return
           }
-          history.replaceState(null, '', location.pathname + location.search)
+          history.replaceState(null, '', '/app')
         }
       }
       const { data, error } = await client!.auth.getUser()
@@ -99,6 +99,13 @@ export default function Account({ path }: { path: string }) {
     }
   }
 
+  async function signOut() {
+    if (!client) return
+    const result = await client.auth.signOut({ scope: 'global' })
+    if (result.error) { setMessage('Η αποσύνδεση απέτυχε.'); return }
+    location.assign('/login')
+  }
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!client || busy) return
@@ -132,6 +139,16 @@ export default function Account({ path }: { path: string }) {
     } catch (error) { setMessage(authErrorMessage(error, registering)) }
     finally { setBusy(false) }
   }
+  if (workspace && user && client) return <main className="private-app-page">
+    <header className="private-app-header">
+      <a className="private-app-brand" href="/"><span>S</span>StayProfit</a>
+      <div className="private-app-user"><span>{user.email}</span><button className="secondary-button" onClick={() => void signOut()}>Αποσύνδεση</button></div>
+    </header>
+    <PrivateWorkspace key={workspace.id} client={client} id={workspace.id} name={workspace.name} trial={workspace.trial_end}
+      initialPlan={plans.find(plan => plan.name === user.user_metadata?.preferred_plan)?.name ?? 'Starter'}
+      initialPeriod={user.user_metadata?.preferred_period === 'annual' ? 'annual' : 'monthly'}/>
+    <p role="status">{message}</p>
+  </main>
   return <main className="page-wrap account-page"><a className="account-back-link" href="/">← StayProfit</a><section className="modal account-card mx-auto mt-8">
     <span className="section-eyebrow">{registering ? 'ΚΑΛΩΣ ΗΡΘΕΣ ΣΤΟ STAYPROFIT' : 'STAYPROFIT'}</span>
     <h1>{privatePage ? 'Η επιχείρησή μου' : registering ? 'Δημιούργησε τον λογαριασμό σου' : 'Σύνδεση'}</h1>
@@ -166,6 +183,6 @@ export default function Account({ path }: { path: string }) {
     {registering && pendingEmail && <p className="account-existing">Έχεις ήδη λογαριασμό; <a href="/login">Σύνδεση</a> · <a href="/forgot-password">Επαναφορά κωδικού</a></p>}
     <p role="status">{message}</p>
     {path==='/login'&&<a href="/forgot-password">Ξέχασα τον κωδικό μου</a>}
-    {user && <button onClick={async () => { const result = await client!.auth.signOut({scope:'global'}); if (!result.error) location.assign('/login'); else setMessage('Η αποσύνδεση απέτυχε.') }}>Αποσύνδεση από όλες τις συσκευές</button>}
+    {user && <button onClick={() => void signOut()}>Αποσύνδεση από όλες τις συσκευές</button>}
   </section></main>
 }

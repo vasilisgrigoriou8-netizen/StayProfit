@@ -106,6 +106,13 @@ nav { display: grid; gap: 5px; }.nav-item { width: 100%; padding: 11px 12px; col
 
 /* Account forms */
 .account-page { min-height: 100vh; background: radial-gradient(ellipse at 50% 0, #e6f5ef 0, transparent 48%), #f5f8f7; }
+.private-app-page { min-height: 100vh; padding: 22px 42px 50px; background: radial-gradient(ellipse at 50% 0, #e6f5ef 0, transparent 42%), #f5f8f7; }
+.private-app-header { max-width: 1440px; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 auto 22px; padding: 12px 0 16px; border-bottom: 1px solid #e3ebe7; }
+.private-app-brand { display: inline-flex; align-items: center; gap: 9px; color: #172f3d; font: 800 17px Manrope; text-decoration: none; }
+.private-app-brand span { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: #fff; background: #108261; }
+.private-app-user { display: flex; align-items: center; gap: 13px; color: #718078; font-size: 11px; }
+.private-app-page > .ops { max-width: 1440px; margin: 0 auto; }
+.private-app-page > p[role="status"] { max-width: 1440px; margin: 10px auto 0; color: #b94f43; font-size: 12px; }
 .account-back-link { display: inline-flex; align-items: center; color: #4c695f; text-decoration: none; font-size: 13px; font-weight: 700; }
 .account-back-link:hover { color: #108261; }
 .account-card { margin-top: 32px; border-color: #e4ebe8; border-radius: 16px; box-shadow: 0 18px 55px #173b2e12; }
@@ -149,6 +156,9 @@ nav { display: grid; gap: 5px; }.nav-item { width: 100%; padding: 11px 12px; col
   .subscription-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 }
 @media (max-width: 780px) {
+  .private-app-page { padding: 14px 16px 35px; }
+  .private-app-header { align-items: flex-start; }
+  .private-app-user { align-items: flex-end; flex-direction: column; gap: 6px; }
   .public-home { padding: 0 16px; }
   .public-header { min-height: 70px; }
   .public-nav { gap: 13px; }
