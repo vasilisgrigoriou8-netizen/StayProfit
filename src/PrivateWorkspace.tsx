@@ -29,7 +29,7 @@ export default function PrivateWorkspace({client,id,name,trial,initialPlan,initi
   },[client,id,name,revision])
   async function action(fn:()=>PromiseLike<unknown>){if(busy)return;lock(true);status('');try{await fn();reload(n=>n+1)}catch{status('Η ενέργεια απέτυχε. Έλεγξε δικαιώματα, περίοδο πρόσβασης και διαθεσιμότητα.')}finally{lock(false)}}
   function form(table:string,inputs:React.ReactNode,values:(f:FormData)=>object){
-    return <form onSubmit={e=>{e.preventDefault();const node=e.currentTarget,fields=new FormData(node);void action(async()=>{
+    return <form className="private-workspace-form" onSubmit={e=>{e.preventDefault();const node=e.currentTarget,fields=new FormData(node);void action(async()=>{
       const row={workspace_id:id,...values(fields)}
       await (table==='stay_preferences'?client.from(table).upsert(row):client.from(table).insert(row)).throwOnError()
       node.reset()
@@ -52,11 +52,25 @@ export default function PrivateWorkspace({client,id,name,trial,initialPlan,initi
   const unitName=(id:string)=>data.units.find(u=>u.id===id)?.name??'—'
   const today=new Date().toISOString().slice(0,10)
   const allowed=tabs.filter(t=>data.role==='cleaner'?t==='Καθαρισμοί':t==='Συνδρομή'?data.role==='owner':true)
-  return <section className="ops"><h2>{data.label}</h2><nav aria-label="Ιδιωτική εφαρμογή" className="flex flex-wrap gap-2 my-4">{allowed.map(t=><button key={t} className={t===tab?'primary-button':'secondary-button'} onClick={()=>{setTab(t);status('')}}>{t}</button>)}</nav>
-    <h3>{tab}</h3><p role="status">{message}</p>
+  return <section className="ops private-workspace">
+    <header className="private-workspace-heading">
+      <div><span className="section-eyebrow">ΧΩΡΟΣ ΕΡΓΑΣΙΑΣ</span><h2>{data.label}</h2><p>Η λειτουργική εικόνα της επιχείρησής σου</p></div>
+      <span className="private-workspace-role">{data.role==='owner'?'Ιδιοκτήτης':data.role==='cleaner'?'Καθαριστής':'Συνεργάτης'}</span>
+    </header>
+    <nav aria-label="Ιδιωτική εφαρμογή" className="private-workspace-nav">{allowed.map(t=><button key={t} className={t===tab?'primary-button':'secondary-button'} onClick={()=>{setTab(t);status('')}}>{t}</button>)}</nav>
+    <div className="private-workspace-content">
+    <h3>{tab}</h3><p className="private-workspace-status" role="status">{message}</p>
     {tab==='Υποστήριξη'&&<Support client={client} workspace={id}/>}
     {tab==='Καθαρισμοί'&&<section>{!data.cleanings.length&&<p>Δεν υπάρχουν ανατεθειμένες εργασίες.</p>}{data.cleanings.map(t=><label key={t.booking_id}><input type="checkbox" checked={t.done} disabled={busy} onChange={()=>action(()=>client.from('stay_cleanings').update({done:!t.done}).eq('booking_id',t.booking_id).select().single().throwOnError())}/> {t.due} · {unitName(t.unit_id)}</label>)}</section>}
-    {['Επισκόπηση','Αναφορές'].includes(tab)&&<div className="panel"><p>Αξία μη ακυρωμένων διαμονών (όλες οι ημερομηνίες): {euro(revenue)}</p><p>Καθαρό σύνολο πρόσθετων κινήσεων: {euro(manual)}</p><p>Αποτέλεσμα βάσει καταχωρίσεων: {euro(revenue+manual)}</p>{tab==='Αναφορές'&&<button onClick={()=>print()}>Εκτύπωση</button>}</div>}
+    {['Επισκόπηση','Αναφορές'].includes(tab)&&<>
+      <div className="metric-grid private-workspace-metrics">
+        <div className="metric-card metric-copy"><span>Καταλύματα</span><strong>{data.properties.length}</strong></div>
+        <div className="metric-card metric-copy"><span>Μη ακυρωμένες κρατήσεις</span><strong>{stays.length}</strong></div>
+        <div className="metric-card metric-copy"><span>Αξία διαμονών</span><strong>{euro(revenue)}</strong></div>
+        <div className="metric-card metric-copy"><span>Πρόσθετες κινήσεις</span><strong>{euro(manual)}</strong></div>
+      </div>
+      <div className="panel private-workspace-panel"><h4>Οικονομική σύνοψη</h4><p>Καταχωρισμένο αποτέλεσμα: <strong>{euro(revenue+manual)}</strong></p><p>Τα στοιχεία υπολογίζονται από τις διαμονές και τις πρόσθετες κινήσεις σου.</p>{tab==='Αναφορές'&&<button className="secondary-button" onClick={()=>print()}>Εκτύπωση / αποθήκευση PDF</button>}</div>
+    </>}
     {tab==='Καταλύματα'&&<><h4>Νέο κατάλυμα</h4>{form('stay_properties',<label>Όνομα<input name="name" required/></label>,f=>({name:f.get('name')}))}
       {data.properties.map(p=><article key={p.id}><strong>{p.name}</strong><p>{data.units.filter(u=>u.property_id===p.id).map(u=>u.name).join(', ')||'Δεν υπάρχουν μονάδες.'}</p>{form('stay_units',<label>Νέα μονάδα<input required name="unit"/></label>,f=>({property_id:p.id,name:f.get('unit')}))}</article>)}</>}
     {tab==='Κρατήσεις'&&form('stay_bookings',<><label>Επισκέπτης<input name="guest" required/></label><label>Μονάδα<select name="unit" required>{data.units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label><label>Άφιξη<input type="date" name="start" required/></label><label>Αναχώρηση<input type="date" name="end" required/></label><label>Τιμή / νύχτα (€)<input type="number" step=".01" min="0" name="rate" required/></label></>,f=>({unit_id:f.get('unit'),guest:f.get('guest'),arrival:f.get('start'),departure:f.get('end'),nightly_cents:Math.round(Number(f.get('rate'))*100)}))}
@@ -68,5 +82,6 @@ export default function PrivateWorkspace({client,id,name,trial,initialPlan,initi
       <select aria-label="Πακέτο" value={plan} onChange={e=>{const selected=plans.find(p=>p.name===e.target.value);if(selected)setPlan(selected.name)}}>{plans.map(p=><option key={p.name}>{p.name}</option>)}</select><select value={period} aria-label="Περίοδος" onChange={e=>setPeriod(e.target.value==='annual'?'annual':'monthly')}><option value="monthly">Μηνιαία</option><option value="annual">Ετήσια</option></select>
       <p>{euro(period==='monthly'?plans.find(p=>p.name===plan)!.monthlyCents:annualCents(plans.find(p=>p.name===plan)!.monthlyCents))} ανά {period==='monthly'?'μήνα':'έτος'}. Άμεση έναρξη στο sandbox, χωρίς δεύτερη δωρεάν περίοδο.</p>
       {['checkout','portal','history'].map((a,i)=><button disabled={busy} key={a} onClick={()=>billing(a)}>{['Συνέχεια σε Stripe Checkout','Διαχείριση συνδρομής','Ιστορικό πληρωμών'][i]}</button>)}{invoices.map(i=><p key={i.id}>{i.status} · {euro(i.amount)}</p>)}</div>}
+    </div>
   </section>
 }
